@@ -67,7 +67,10 @@ textarea{min-height:56px}
 .kr b{width:24px;font-size:13px;color:#475569}
 .kr button{flex:1;padding:7px 0;border:1px solid #cbd5e1;background:#fff;border-radius:6px;font-weight:700}
 .kr button.on{background:#16a34a;color:#fff;border-color:#16a34a}
-#stuList{max-height:180px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;margin-top:8px}
+#stuList{max-height:min(50vh,360px);overflow:auto;border:1px solid #e2e8f0;border-radius:10px;margin-top:8px}
+#stuBox{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:16px}
+#stuBox .dlg h3{color:#0f172a;margin:0 0 8px}#stuBox input[type=search]{width:100%;box-sizing:border-box}
+#stuList .st{padding:12px 10px;font-size:15px}
 .st{display:flex;justify-content:space-between;padding:9px 10px;border-bottom:1px solid #f1f5f9;font-size:14px;cursor:pointer}
 .st.done{background:#f0fdf4}.st.sel{background:#dbeafe;font-weight:700}.st b{color:#15803d}
 .cam{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:203/153;width:min(100%,calc(40vh * 203 / 153));margin:0 auto 8px}
@@ -170,6 +173,15 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     <div class="row"><button class="btn alt" id="delNo">Batal</button><button class="btn danger" id="delYes">Ya, Hapus Permanen</button></div>
   </div>
 </div>
+<div id="stuBox" hidden role="dialog" aria-modal="true" aria-labelledby="stuTitle">
+  <div class="dlg">
+    <h3 id="stuTitle">Pilih siswa</h3>
+    <input type="search" id="sCari" placeholder="Ketik nama atau nomor peserta…" autocomplete="off">
+    <label class="sl" style="margin:8px 0 0"><input type="checkbox" id="sBelum"> Tampilkan hanya yang belum dinilai</label>
+    <div id="stuList"></div>
+    <button class="btn alt" id="stuClose" style="width:100%;margin-top:10px">Tutup</button>
+  </div>
+</div>
 <div id="ansBox" hidden role="dialog" aria-modal="true" aria-labelledby="ansTitle">
   <div class="dlg">
     <h3 id="ansTitle">Koreksi nomor</h3>
@@ -236,15 +248,8 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
       <div id="cvBar">Memuat OpenCV.js… mohon tunggu</div>
       <div class="card cp">
         <div class="g2"><select id="sUjian" aria-label="Ujian"></select><select id="sKelas" aria-label="Kelas"></select></div>
-        <div class="gs">
-          <button class="btn alt sm" id="btnPrev" aria-label="Siswa sebelumnya">◀</button>
-          <select id="sSiswa" aria-label="Siswa"></select>
-          <button class="btn alt sm" id="btnNext" aria-label="Siswa berikutnya">▶</button>
-        </div>
-        <details><summary>Cari / lihat daftar siswa</summary>
-          <input type="search" id="sCari" placeholder="Cari nama siswa…">
-          <div id="stuList"></div>
-        </details>
+        <button class="btn alt" id="btnPilihSiswa" style="width:100%;margin-top:8px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px"><span id="psTxt">Pilih siswa…</span><b style="color:#2563eb;white-space:nowrap">Cari / Ganti ▾</b></button>
+        <div class="sub" id="psSub" style="margin-top:4px;text-align:center"></div>
       </div>
       <div class="status" id="selInfo" hidden></div>
       <div class="cam" id="cam">
@@ -670,16 +675,16 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     catch (e) { $('stuList').innerHTML = ''; toast(errMsg(e), 'err'); }
   }
   function renderStu() {
-    $('sSiswa').innerHTML = '<option value="">' + (cur.siswa.length ? '— pilih siswa —' : '(tidak ada siswa)') + '</option>' +
-      cur.siswa.map((s, i) => `<option value="${esc(s.nomor)}">${i + 1}. ${esc(s.nama)}${s.skor != null ? '  ✔ ' + s.skor : ''}</option>`).join('');
-    $('sSiswa').value = cur.sel || '';
     const q = $('sCari').value.trim().toLowerCase();
-    $('stuList').innerHTML = cur.siswa.map((s, i) => ({ s: s, i: i })).filter(x => !q || x.s.nama.toLowerCase().includes(q) || x.s.nomor.includes(q))
+    $('stuList').innerHTML = cur.siswa.map((s, i) => ({ s: s, i: i })).filter(x => (!q || x.s.nama.toLowerCase().includes(q) || x.s.nomor.includes(q)) && !($('sBelum').checked && x.s.skor != null))
       .map(x => `<div class="st ${x.s.skor != null ? 'done' : ''} ${cur.sel === x.s.nomor ? 'sel' : ''}" data-n="${esc(x.s.nomor)}"><span>${x.i + 1}. ${esc(x.s.nama)}</span><b>${x.s.skor != null ? x.s.skor : ''}</b></div>`).join('')
       || '<div class="st">Tidak ada siswa. Data siswa kelas ini belum tersedia di server Nesabar.</div>';
     updSel();
   }
   function updSel() {
+    { const sx = cur.siswa.find(x => x.nomor === cur.sel), done = cur.siswa.filter(x => x.skor != null).length;
+      $('psTxt').textContent = sx ? '👤 ' + (cur.siswa.indexOf(sx) + 1) + '. ' + sx.nama : (cur.siswa.length ? 'Pilih siswa…' : 'Tidak ada siswa');
+      $('psSub').textContent = cur.siswa.length ? done + ' dari ' + cur.siswa.length + ' siswa sudah dinilai' : ''; }
     const s = cur.siswa.find(x => x.nomor === cur.sel);
     $('selInfo').textContent = s ? 'Memindai: ' + s.nama + ' (' + s.nomor + ')' : 'Pilih ujian, kelas, lalu siswa.';
     $('selInfo').className = 'status ' + (s ? 'ok' : '');
@@ -691,16 +696,15 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     $('btnSave').textContent = saved ? 'Sudah tersimpan ✔' : (s ? 'Simpan' : 'Pilih siswa dulu');
     $('rName').textContent = s ? s.nama + ' (' + s.nomor + ')' : 'Siswa belum dipilih — tutup lalu pilih siswa';
   }
-  $('sSiswa').onchange = () => { cur.sel = $('sSiswa').value || null; renderStu(); };
-  const stepStu = d => {
-    if (!cur.siswa.length) return;
-    const i = cur.siswa.findIndex(x => x.nomor === cur.sel), j = Math.min(cur.siswa.length - 1, Math.max(0, (i < 0 ? (d > 0 ? -1 : cur.siswa.length) : i) + d));
-    cur.sel = cur.siswa[j].nomor; renderStu();
-  };
-  $('btnPrev').onclick = () => stepStu(-1); $('btnNext').onclick = () => stepStu(1);
+  function openStu() { if (!cur.siswa.length) { toast('Pilih ujian dan kelas terlebih dahulu.', 'err'); return; } $('sCari').value = ''; renderStu(); $('stuBox').hidden = false; if (window.matchMedia && matchMedia('(pointer:fine)').matches) $('sCari').focus(); }
+  function closeStu() { $('stuBox').hidden = true; }
+  $('btnPilihSiswa').onclick = openStu; $('stuClose').onclick = closeStu;
+  $('stuBox').onclick = e => { if (e.target === $('stuBox')) closeStu(); };
+  $('sBelum').onchange = renderStu;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('stuBox').hidden) closeStu(); });
   $('stuList').onclick = e => {
     const el = e.target.closest('.st'); if (!el || !el.dataset.n) return;
-    cur.sel = el.dataset.n; renderStu();
+    cur.sel = el.dataset.n; renderStu(); closeStu();
   };
   function pickNext(fromIdx) {
     let n = null;
