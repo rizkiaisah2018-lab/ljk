@@ -40,6 +40,14 @@ textarea{min-height:56px}
 .kc{flex:1;text-align:right;font-weight:500;color:#2563eb;font-size:13px}
 .chips label.off{opacity:.35;cursor:not-allowed}
 #logo{display:block;max-width:110px;max-height:110px;margin:0 auto 8px;object-fit:contain}
+#ansBox{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:16px}
+#ansBox .dlg h3{color:#0f172a;margin:0 0 4px}
+.aopts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 8px}
+.aopts button{padding:16px 0;font-size:22px;font-weight:800;border-radius:12px;border:2px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer}
+.aopts button.cur{border-color:#2563eb;background:#dbeafe;color:#1d4ed8}
+.aopts button.kk{box-shadow:inset 0 0 0 3px #16a34a}
+.aopts button.blk{grid-column:1/-1;font-size:16px;padding:12px 0}
+.c small.tp{color:#2563eb;font-weight:600}
 #delBox{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:16px}
 .dlg{background:#fff;border-radius:14px;padding:18px;max-width:400px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .dlg h3{margin:0 0 6px;color:#b91c1c}.dlg .warn{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:10px;padding:10px;font-size:13px;margin:10px 0;line-height:1.45}
@@ -162,6 +170,14 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     <div class="row"><button class="btn alt" id="delNo">Batal</button><button class="btn danger" id="delYes">Ya, Hapus Permanen</button></div>
   </div>
 </div>
+<div id="ansBox" hidden role="dialog" aria-modal="true" aria-labelledby="ansTitle">
+  <div class="dlg">
+    <h3 id="ansTitle">Koreksi nomor</h3>
+    <div class="sub" id="ansSub"></div>
+    <div class="aopts" id="ansOpts"></div>
+    <button class="btn alt" id="ansCancel" style="width:100%">Batal (tanpa mengubah)</button>
+  </div>
+</div>
 <div id="busy" role="status" aria-live="polite"><span class="sp"></span><span id="busyTxt">Memuat…</span><div class="pg"><i></i></div></div>
 
 <!-- ================= LOGIN ================= -->
@@ -257,7 +273,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
           <div class="mini"><span>Benar: <b id="sBenar">0</b></span><span>·</span><span>Salah: <b id="sSalah">0</b></span><span>·</span><span>Tanda: <b id="sMarks">-</b></span></div>
           <canvas id="result"></canvas>
           <div id="blankWarn" hidden></div>
-          <div id="dtl"><div class="dtlh" id="dtlSum">Koreksi manual (ketuk nomor: A → B → C → D → kosong)</div><div id="grid"></div></div>
+          <div id="dtl"><div class="dtlh" id="dtlSum">Koreksi manual (ketuk nomor untuk membuka pilihan jawaban)</div><div id="grid"></div></div>
           <div class="bar2"><button class="btn alt" id="btnUlang">Ulangi</button><button class="btn ok" id="btnSave" disabled>Simpan</button></div>
         </div>
       </div>
@@ -640,7 +656,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
   const cur = { ujian: null, kelas: '', siswa: [], sel: null };
   let lastRatios = null, lastPos = null, lastMeta = null, answers = [], saved = false, holdSig = null, saving = false;
 
-  function resetResult() { pend = null; lastRatios = null; lastPos = null; lastMeta = null; answers = []; saved = false; $('resBox').hidden = true; }
+  function resetResult() { pend = null; if ($('ansBox')) $('ansBox').hidden = true; lastRatios = null; lastPos = null; lastMeta = null; answers = []; saved = false; $('resBox').hidden = true; }
   function onSUjian() {
     cur.ujian = uById($('sUjian').value); cur.siswa = []; cur.sel = null;
     $('sKelas').innerHTML = cur.ujian ? kelasOpts(cur.ujian.kelas) : '';
@@ -1133,7 +1149,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     const kos = [], gan = [], gl = [];
     for (let i = 0; i < n; i++) { if (answers[i] === '-') { kos.push(i); if (glr(i)) gl.push(i); } else if (answers[i] === 'GANDA') gan.push(i); }
     const cek = kos.length + gan.length, nGl = gl.length;
-    $('dtlSum').textContent = 'Koreksi manual (ketuk nomor: A → B → C → D → kosong)';
+    $('dtlSum').textContent = 'Koreksi manual (ketuk nomor untuk membuka pilihan jawaban)';
     const chips = (a, c) => a.map(i => `<span class="chp ${c || ''}" data-go="${i}">${i + 1}</span>`).join('');
     const bw = $('blankWarn'); bw.hidden = false;
     if (cek) {
@@ -1142,7 +1158,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
         (kos.length ? '<div>Kosong (' + kos.length + '): ' + chips(kos) + '</div>' : '') +
         (gan.length ? '<div>Jawaban ganda (' + gan.length + '): ' + chips(gan, 'g') + '</div>' : '') +
         (nGl ? '<div style="margin-top:4px">💡 Nomor ' + gl.map(i => i + 1).join(', ') + ' kemungkinan kosong karena silau lampu. Cocokkan dengan kertas asli.</div>' : '') +
-        '<div style="margin-top:4px;font-size:13px">Cocokkan dengan lembar asli, ketuk nomor pada kotak di bawah untuk mengoreksi (A → B → C → D → kosong). Ketuk angka di atas untuk melompat ke nomornya.</div>';
+        '<div style="margin-top:4px;font-size:13px">Cocokkan dengan lembar asli, ketuk nomor pada kotak di bawah untuk membuka pilihan jawaban. Ketuk angka merah di atas untuk melompat ke nomornya.</div>';
     } else { bw.className = 'good'; bw.innerHTML = '<b class="t">✔ Semua nomor terbaca terisi</b><div style="font-size:13px">Tetap periksa sekilas kotak koreksi di bawah sebelum menyimpan.</div>'; }
     if (nGl && lastMeta && !lastMeta.glWarned) { lastMeta.glWarned = true; fbErr(); }
     if (cek && lastMeta && !lastMeta.warnScrolled) { lastMeta.warnScrolled = true; try { bw.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } }
@@ -1153,10 +1169,29 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) { }
     el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
   };
+  /* Koreksi manual lewat popup: ketuk nomor -> pilih jawaban secara sengaja (tidak lagi berganti otomatis tiap ketukan). */
+  let ansIdx = -1;
+  function openAns(i) {
+    if (!cur.ujian) return; ansIdx = i;
+    const a = answers[i], k = cur.ujian.kunci[i] || '';
+    $('ansTitle').textContent = 'Koreksi nomor ' + (i + 1);
+    $('ansSub').innerHTML = 'Terbaca: <b>' + (a === '-' ? 'kosong' : (a === 'GANDA' ? 'ganda' : a)) + '</b>' + (k ? ' · Kunci: <b>' + k + '</b>' : '') + '<br>Pilih jawaban yang benar sesuai kertas asli:';
+    $('ansOpts').innerHTML = L.letters.map(x => `<button data-v="${x}" class="${a === x ? 'cur' : ''} ${k === x ? 'kk' : ''}">${x}</button>`).join('') +
+      `<button data-v="-" class="blk ${a === '-' ? 'cur' : ''}">Kosong (tidak menjawab)</button>`;
+    $('ansBox').hidden = false; $('ansCancel').focus();
+  }
+  function closeAns() { $('ansBox').hidden = true; ansIdx = -1; }
+  $('ansOpts').onclick = e => {
+    const b = e.target.closest('button[data-v]'); if (!b || ansIdx < 0) return;
+    const i = ansIdx; closeAns();
+    if (answers[i] !== b.dataset.v) { answers[i] = b.dataset.v; saved = false; renderAll(); }
+  };
+  $('ansCancel').onclick = closeAns;
+  $('ansBox').onclick = e => { if (e.target === $('ansBox')) closeAns(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ansBox').hidden) closeAns(); });
   $('grid').onclick = e => {
     const el = e.target.closest('.c'); if (!el) return;
-    const i = parseInt(el.dataset.i, 10), order = ['A', 'B', 'C', 'D', '-'];
-    answers[i] = order[(order.indexOf(answers[i]) + 1) % order.length]; saved = false; renderAll();
+    openAns(parseInt(el.dataset.i, 10));
   };
   $('thr').oninput = () => { $('thrVal').textContent = $('thr').value; if (lastRatios) { interpret(); saved = false; renderAll(); } };
   $('btnSave').onclick = async () => {
