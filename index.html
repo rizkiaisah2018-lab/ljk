@@ -656,7 +656,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
   const cur = { ujian: null, kelas: '', siswa: [], sel: null };
   let lastRatios = null, lastPos = null, lastMeta = null, answers = [], saved = false, holdSig = null, saving = false;
 
-  function resetResult() { pend = null; if ($('ansBox')) $('ansBox').hidden = true; lastRatios = null; lastPos = null; lastMeta = null; answers = []; saved = false; $('resBox').hidden = true; }
+  function resetResult() { pend = null; { const sh = document.querySelector('#resBox .sheetm'); if (sh) sh.scrollTop = 0; } if ($('ansBox')) $('ansBox').hidden = true; lastRatios = null; lastPos = null; lastMeta = null; answers = []; saved = false; $('resBox').hidden = true; }
   function onSUjian() {
     cur.ujian = uById($('sUjian').value); cur.siswa = []; cur.sel = null;
     $('sKelas').innerHTML = cur.ujian ? kelasOpts(cur.ujian.kelas) : '';
@@ -1105,7 +1105,8 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     lastRatios = data.ratios; lastPos = data.pos; lastMeta = data; saved = false; interpret(); $('resBox').hidden = false; renderAll();
     if (!wasOpen) {
       fbScan();
-      const top = () => { try { $('resBox').scrollIntoView({ block: 'start' }); } catch (e) { } };
+      // Yang bisa digulir adalah panel .sheetm (bottom sheet), bukan halaman: kembalikan ke atas.
+      const top = () => { const sh = document.querySelector('#resBox .sheetm'); if (sh) sh.scrollTop = 0; };
       top(); requestAnimationFrame(top); setTimeout(top, 150);
     }
   }
@@ -1206,7 +1207,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
       s.skor = r.skor; s.benar = r.benar; saved = true; holdSig = lastRatios;
       toast(s.nama + ': skor ' + r.skor + (r.diperbarui ? ' (nilai lama diperbarui)' : ' tersimpan'), 'ok');
       fbSave();
-      const idx = cur.siswa.indexOf(s); $('resBox').hidden = true; renderStu(); pickNext(idx);
+      const idx = cur.siswa.indexOf(s); $('resBox').hidden = true; { const sh = document.querySelector('#resBox .sheetm'); if (sh) sh.scrollTop = 0; } renderStu(); pickNext(idx);
       pauseUntil = Date.now() + 800; if (stream) setStatus('Tersimpan ✔ Arahkan ke LJK berikutnya.', 'ok');
     } catch (e) { toast(errMsg(e), 'err'); fbErr(); }
     saving = false; updSave();
