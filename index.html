@@ -81,7 +81,16 @@ textarea{min-height:56px}
 .rh .score{text-align:center;background:#fff;border-radius:12px;padding:4px 14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .rh .score b{font-size:30px;line-height:1.1;display:block}.rh .score small{color:#64748b}
 .mini{display:flex;gap:6px;font-size:13px;color:#475569;margin:4px 0}
-#dtl summary{font-size:13px;color:#475569;cursor:pointer;padding:6px 2px}
+#dtl .dtlh{font-size:13px;font-weight:600;color:#334155;padding:6px 2px}
+#blankWarn{margin:8px 0;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.4}
+#blankWarn.bad{background:#fef2f2;border:2px solid #dc2626;color:#991b1b;animation:wpulse 1.2s ease-in-out infinite}
+#blankWarn.good{background:#f0fdf4;border:2px solid #16a34a;color:#166534}
+#blankWarn b.t{display:block;font-size:15px;margin-bottom:4px}
+#blankWarn .chp{display:inline-block;margin:2px 3px 0 0;padding:2px 9px;border-radius:999px;background:#dc2626;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+#blankWarn .chp.g{background:#d97706}
+.c.chk{background:#fee2e2;border:3px solid #dc2626;animation:wpulse 1.2s ease-in-out infinite}.c.chk span{color:#b91c1c}
+.c.flash{outline:4px solid #2563eb}
+@keyframes wpulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 6px rgba(220,38,38,0)}}
 .bar2{position:sticky;bottom:0;background:#f1f5f9;padding:8px 0 10px;display:flex;gap:8px}.bar2 .btn{flex:1}
 
 .status{padding:10px 12px;border-radius:10px;font-size:14px;margin:8px 0;background:#e2e8f0;color:#334155}
@@ -247,7 +256,8 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
           </div>
           <div class="mini"><span>Benar: <b id="sBenar">0</b></span><span>·</span><span>Salah: <b id="sSalah">0</b></span><span>·</span><span>Tanda: <b id="sMarks">-</b></span></div>
           <canvas id="result"></canvas>
-          <details id="dtl"><summary id="dtlSum">Koreksi manual (ketuk nomor: A → B → C → D → kosong)</summary><div id="grid"></div></details>
+          <div id="blankWarn" hidden></div>
+          <div id="dtl"><div class="dtlh" id="dtlSum">Koreksi manual (ketuk nomor: A → B → C → D → kosong)</div><div id="grid"></div></div>
           <div class="bar2"><button class="btn alt" id="btnUlang">Ulangi</button><button class="btn ok" id="btnSave" disabled>Simpan</button></div>
         </div>
       </div>
@@ -1118,13 +1128,31 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     }
     $('sBenar').textContent = s.benar; $('sSalah').textContent = s.salah; $('sSkor').textContent = s.skor;
     let h = '';
-    for (let i = 0; i < n; i++) { const a = answers[i], k = cur.ujian.kunci[i] || '?'; h += `<div class="c ${a === k ? 'ok' : (glr(i) ? 'glr' : 'bad')}" data-i="${i}"><b>No. ${i + 1}</b><span>${a}</span><small>kunci ${k}</small></div>`; }
+    for (let i = 0; i < n; i++) { const a = answers[i], k = cur.ujian.kunci[i] || '?'; h += `<div class="c ${a === k ? 'ok' : (glr(i) ? 'glr chk' : ((a === '-' || a === 'GANDA') ? 'chk' : 'bad'))}" data-i="${i}"><b>No. ${i + 1}</b><span>${a}</span><small>kunci ${k}</small></div>`; }
     $('grid').innerHTML = h; drawPreview(); updSave();
-    const cek = answers.slice(0, n).filter(x => x === '-' || x === 'GANDA').length, nGl = answers.slice(0, n).filter((x, i) => glr(i)).length;
-    $('dtlSum').textContent = 'Koreksi manual (ketuk nomor: A → B → C → D → kosong)' + (cek ? ' — ' + cek + ' nomor kosong/ganda, periksa' : '') + (nGl ? ' (' + nGl + ' kemungkinan terkena silau)' : '');
-    if (nGl && lastMeta && !lastMeta.glWarned) { lastMeta.glWarned = true; toast(nGl + ' nomor kosong kemungkinan karena silau. Periksa kotak kuning, atau scan ulang dari sudut lain.', 'err'); }
-    if (cek && !$('dtl').dataset.u) $('dtl').open = true;
+    const kos = [], gan = [], gl = [];
+    for (let i = 0; i < n; i++) { if (answers[i] === '-') { kos.push(i); if (glr(i)) gl.push(i); } else if (answers[i] === 'GANDA') gan.push(i); }
+    const cek = kos.length + gan.length, nGl = gl.length;
+    $('dtlSum').textContent = 'Koreksi manual (ketuk nomor: A → B → C → D → kosong)';
+    const chips = (a, c) => a.map(i => `<span class="chp ${c || ''}" data-go="${i}">${i + 1}</span>`).join('');
+    const bw = $('blankWarn'); bw.hidden = false;
+    if (cek) {
+      bw.className = 'bad';
+      bw.innerHTML = '<b class="t">⚠ PERIKSA MANUAL — ' + cek + ' nomor perlu dicek</b>' +
+        (kos.length ? '<div>Kosong (' + kos.length + '): ' + chips(kos) + '</div>' : '') +
+        (gan.length ? '<div>Jawaban ganda (' + gan.length + '): ' + chips(gan, 'g') + '</div>' : '') +
+        (nGl ? '<div style="margin-top:4px">💡 Nomor ' + gl.map(i => i + 1).join(', ') + ' kemungkinan kosong karena silau lampu. Cocokkan dengan kertas asli.</div>' : '') +
+        '<div style="margin-top:4px;font-size:13px">Cocokkan dengan lembar asli, ketuk nomor pada kotak di bawah untuk mengoreksi (A → B → C → D → kosong). Ketuk angka di atas untuk melompat ke nomornya.</div>';
+    } else { bw.className = 'good'; bw.innerHTML = '<b class="t">✔ Semua nomor terbaca terisi</b><div style="font-size:13px">Tetap periksa sekilas kotak koreksi di bawah sebelum menyimpan.</div>'; }
+    if (nGl && lastMeta && !lastMeta.glWarned) { lastMeta.glWarned = true; fbErr(); }
+    if (cek && lastMeta && !lastMeta.warnScrolled) { lastMeta.warnScrolled = true; try { bw.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } }
   }
+  $('blankWarn').onclick = e => {
+    const t = e.target.closest('[data-go]'); if (!t) return;
+    const el = $('grid').querySelector('.c[data-i="' + t.dataset.go + '"]'); if (!el) return;
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) { }
+    el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
+  };
   $('grid').onclick = e => {
     const el = e.target.closest('.c'); if (!el) return;
     const i = parseInt(el.dataset.i, 10), order = ['A', 'B', 'C', 'D', '-'];
@@ -1140,7 +1168,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
       s.skor = r.skor; s.benar = r.benar; saved = true; holdSig = lastRatios;
       toast(s.nama + ': skor ' + r.skor + (r.diperbarui ? ' (nilai lama diperbarui)' : ' tersimpan'), 'ok');
       fbSave();
-      const idx = cur.siswa.indexOf(s); $('resBox').hidden = true; $('dtl').open = false; renderStu(); pickNext(idx);
+      const idx = cur.siswa.indexOf(s); $('resBox').hidden = true; renderStu(); pickNext(idx);
       pauseUntil = Date.now() + 800; if (stream) setStatus('Tersimpan ✔ Arahkan ke LJK berikutnya.', 'ok');
     } catch (e) { toast(errMsg(e), 'err'); fbErr(); }
     saving = false; updSave();
