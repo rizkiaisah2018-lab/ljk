@@ -271,8 +271,8 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
             <div class="score"><b id="sSkor">0</b><small>skor</small></div>
           </div>
           <div class="mini"><span>Benar: <b id="sBenar">0</b></span><span>·</span><span>Salah: <b id="sSalah">0</b></span><span>·</span><span>Tanda: <b id="sMarks">-</b></span></div>
-          <canvas id="result"></canvas>
           <div id="blankWarn" hidden></div>
+          <canvas id="result"></canvas>
           <div id="dtl"><div class="dtlh" id="dtlSum">Koreksi manual (ketuk nomor untuk membuka pilihan jawaban)</div><div id="grid"></div></div>
           <div class="bar2"><button class="btn alt" id="btnUlang">Ulangi</button><button class="btn ok" id="btnSave" disabled>Simpan</button></div>
         </div>
@@ -1103,7 +1103,11 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
   function showResult(data) {
     const wasOpen = !$('resBox').hidden;
     lastRatios = data.ratios; lastPos = data.pos; lastMeta = data; saved = false; interpret(); $('resBox').hidden = false; renderAll();
-    if (!wasOpen) fbScan();
+    if (!wasOpen) {
+      fbScan();
+      const top = () => { try { $('resBox').scrollIntoView({ block: 'start' }); } catch (e) { } };
+      top(); requestAnimationFrame(top); setTimeout(top, 150);
+    }
   }
   function closeRes() { resetResult(); pauseUntil = Date.now() + 1500; if (stream) setStatus('Arahkan kamera ke LJK berikutnya.', 'warn'); }
   $('btnUlang').onclick = closeRes;
@@ -1161,7 +1165,6 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
         '<div style="margin-top:4px;font-size:13px">Cocokkan dengan lembar asli, ketuk nomor pada kotak di bawah untuk membuka pilihan jawaban. Ketuk angka merah di atas untuk melompat ke nomornya.</div>';
     } else { bw.className = 'good'; bw.innerHTML = '<b class="t">✔ Semua nomor terbaca terisi</b><div style="font-size:13px">Tetap periksa sekilas kotak koreksi di bawah sebelum menyimpan.</div>'; }
     if (nGl && lastMeta && !lastMeta.glWarned) { lastMeta.glWarned = true; fbErr(); }
-    if (cek && lastMeta && !lastMeta.warnScrolled) { lastMeta.warnScrolled = true; try { bw.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } }
   }
   $('blankWarn').onclick = e => {
     const t = e.target.closest('[data-go]'); if (!t) return;
