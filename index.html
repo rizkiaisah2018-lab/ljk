@@ -58,7 +58,13 @@ textarea{min-height:56px}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;max-width:92%;padding:10px 16px;border-radius:10px;background:#0f172a;color:#fff;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
 #toast.on{opacity:1}#toast.err{background:#b91c1c}#toast.ok{background:#15803d}
 #loginView{max-width:420px;margin:0 auto;padding:24px 14px}
-#appHdr{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#e2e8f0;font-size:14px}
+#appHdr{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:8px 12px;background:#e2e8f0;font-size:14px}
+#appHdr .who{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+#appHdr .whorow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+#btnPin.alert{background:#f59e0b;color:#1c1917;box-shadow:0 0 0 3px rgba(245,158,11,.35)}
+.pinwarn{background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:8px;padding:6px 9px;font-size:12.5px;font-weight:600;line-height:1.35}
+#pinBox{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:16px}
+#pinBox .dlg h3{margin:0 0 4px;color:#0f172a}#pinBox .dlg input{margin-bottom:2px}
 .nav{display:flex;gap:4px;padding:6px 6px 10px;position:sticky;top:0;z-index:5;background:#0f172a}
 .nav button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:0;border-radius:10px;background:#1e293b;color:#94a3b8;font-size:12px;font-weight:600;line-height:1.15;cursor:pointer;transition:background .15s,color .15s}
 .nav button .ic{font-size:19px;line-height:1;filter:grayscale(1);opacity:.65}
@@ -181,6 +187,21 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     <div class="row"><button class="btn alt" id="delNo">Batal</button><button class="btn danger" id="delYes">Ya, Hapus Permanen</button></div>
   </div>
 </div>
+<div id="pinBox" hidden role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+  <div class="dlg">
+    <h3 id="pinTitle">🔑 Ganti PIN</h3>
+    <div class="pinwarn" id="pinDlgWarn" hidden>PIN bawaan (1234) mudah ditebak. Ganti dengan PIN yang hanya Anda ketahui.</div>
+    <label for="pOld">PIN lama</label>
+    <input type="password" id="pOld" inputmode="numeric" autocomplete="off">
+    <label for="pNew">PIN baru (4–8 angka)</label>
+    <input type="password" id="pNew" inputmode="numeric" maxlength="8" autocomplete="off">
+    <label for="pNew2">Ulangi PIN baru</label>
+    <input type="password" id="pNew2" inputmode="numeric" maxlength="8" autocomplete="off">
+    <label class="sl"><input type="checkbox" id="pShow"> Tampilkan PIN</label>
+    <div class="status err" id="pMsg" hidden></div>
+    <div class="row"><button class="btn alt" id="pNo">Batal</button><button class="btn" id="pYes">Simpan PIN</button></div>
+  </div>
+</div>
 <div id="stuBox" hidden role="dialog" aria-modal="true" aria-labelledby="stuTitle">
   <div class="dlg">
     <h3 id="stuTitle">Pilih siswa</h3>
@@ -219,7 +240,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
 
 <!-- ================= APLIKASI ================= -->
 <div id="appView" hidden>
-  <div id="appHdr"><span>👤 <b id="gName"></b></span><button class="btn sm alt" id="btnOut">Keluar</button></div>
+  <div id="appHdr"><div class="who"><div class="whorow"><span>👤 <b id="gName"></b></span><button class="btn sm alt" id="btnPin">🔑 Ganti PIN</button></div><div class="pinwarn" id="pinWarn" hidden>⚠ Anda masih memakai PIN bawaan (1234). Demi keamanan data nilai siswa, segera ganti PIN Anda.</div></div><button class="btn sm alt" id="btnOut">Keluar</button></div>
   <nav class="nav">
     <button data-t="ujian" class="on" aria-current="page"><span class="ic">📝</span><span>Ujian &amp; Kunci</span></button>
     <button data-t="scan"><span class="ic">📷</span><span>Scan</span></button>
@@ -355,8 +376,8 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     });
   }
   /* ---- Status bar proses (memuat / menyimpan) ---- */
-  const SAVE_ACTIONS = { saveUjian: 1, simpan: 1, hapusUjian: 1 };
-  const LABELS = { hapusUjian: 'Menghapus ujian dari server Nesabar…', init: 'Memuat daftar guru…', login: 'Masuk & memuat data dari server Nesabar…', ujianList: 'Memuat daftar ujian dari server Nesabar…', saveUjian: 'Menyimpan ujian ke server Nesabar…', siswaKelas: 'Memuat daftar siswa dari server Nesabar…', simpan: 'Menyimpan hasil scan ke server Nesabar…', rekap: 'Memuat rekap dari server Nesabar…', siswaCetak: 'Memuat data siswa dari server Nesabar…' };
+  const SAVE_ACTIONS = { gantiPin: 1, saveUjian: 1, simpan: 1, hapusUjian: 1 };
+  const LABELS = { gantiPin: 'Menyimpan PIN baru…', hapusUjian: 'Menghapus ujian dari server Nesabar…', init: 'Memuat daftar guru…', login: 'Masuk & memuat data dari server Nesabar…', ujianList: 'Memuat daftar ujian dari server Nesabar…', saveUjian: 'Menyimpan ujian ke server Nesabar…', siswaKelas: 'Memuat daftar siswa dari server Nesabar…', simpan: 'Menyimpan hasil scan ke server Nesabar…', rekap: 'Memuat rekap dari server Nesabar…', siswaCetak: 'Memuat data siswa dari server Nesabar…' };
   const busyQ = [];
   function busyRender() {
     const el = $('busy'), top = busyQ[busyQ.length - 1];
@@ -460,9 +481,9 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     $('btnLogin').disabled = true; showMsg('');
     try {
       const r = await call('login', { guru: g, pin: pin });
-      S.guru = r.nama; S.pin = pin; S.info = r; $('lGuru').value = r.nama;
+      S.guru = r.nama; S.pin = pin; S.info = r; S.pinBawaan = !!r.pinBawaan; $('lGuru').value = r.nama;
       saveSes(r.nama, pin);
-      $('gName').textContent = r.nama;
+      $('gName').textContent = r.nama; renderPinState();
       $('loginView').hidden = true; $('appView').hidden = false;
       if (Array.isArray(r.ujian)) { S.ujian = r.ujian; renderUjian(); } else await loadUjian();
       go('ujian');
@@ -482,6 +503,37 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     stopCam(); S.guru = ''; S.pin = ''; S.ujian = [];
     clearSes();
     $('lGuru').value = ''; $('lPin').value = ''; $('appView').hidden = true; $('loginView').hidden = false;
+  };
+
+  /* ---- Ganti PIN ---- */
+  function renderPinState() {
+    $('pinWarn').hidden = !S.pinBawaan;
+    $('btnPin').classList.toggle('alert', !!S.pinBawaan);
+  }
+  function pMsg(t) { const m = $('pMsg'); m.textContent = t; m.hidden = !t; }
+  function closePin() { $('pinBox').hidden = true; ['pOld', 'pNew', 'pNew2'].forEach(i => { $(i).value = ''; }); pMsg(''); }
+  $('btnPin').onclick = () => {
+    closePin(); $('pShow').checked = false; ['pOld', 'pNew', 'pNew2'].forEach(i => { $(i).type = 'password'; });
+    $('pinDlgWarn').hidden = !S.pinBawaan;
+    $('pinBox').hidden = false; $('pOld').focus();
+  };
+  $('pNo').onclick = closePin;
+  $('pShow').onchange = () => { const t = $('pShow').checked ? 'text' : 'password'; ['pOld', 'pNew', 'pNew2'].forEach(i => { $(i).type = t; }); };
+  $('pinBox').onkeydown = e => { if (e.key === 'Escape') closePin(); if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') $('pYes').click(); };
+  $('pYes').onclick = async () => {
+    const lama = $('pOld').value.trim(), baru = $('pNew').value.trim(), ulang = $('pNew2').value.trim();
+    if (!lama || !baru || !ulang) { pMsg('Isi semua kolom.'); return; }
+    if (!/^\d{4,8}$/.test(baru)) { pMsg('PIN baru harus 4 sampai 8 angka.'); return; }
+    if (Number(baru) === 1234) { pMsg('PIN baru tidak boleh 1234 (PIN bawaan).'); return; }
+    if (baru !== ulang) { pMsg('Ulangi PIN baru tidak sama.'); return; }
+    if (baru === lama) { pMsg('PIN baru harus berbeda dari PIN lama.'); return; }
+    $('pYes').disabled = true; pMsg('');
+    try {
+      await call('gantiPin', { guru: S.guru, pin: lama, pinBaru: baru });
+      S.pin = baru; S.pinBawaan = false; saveSes(S.guru, baru);
+      renderPinState(); closePin(); toast('PIN berhasil diganti. Gunakan PIN baru saat masuk berikutnya.', 'ok');
+    } catch (e) { pMsg(errMsg(e)); }
+    $('pYes').disabled = false;
   };
 
   /* ============================================================
