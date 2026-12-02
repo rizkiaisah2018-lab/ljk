@@ -55,9 +55,13 @@ textarea{min-height:56px}
 #toast.on{opacity:1}#toast.err{background:#b91c1c}#toast.ok{background:#15803d}
 #loginView{max-width:420px;margin:0 auto;padding:24px 14px}
 #appHdr{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#e2e8f0;font-size:14px}
-.nav{display:flex;position:sticky;top:0;z-index:5;background:#0f172a}
-.nav button{flex:1;padding:13px 4px;border:0;background:transparent;color:#cbd5e1;font-size:14px;font-weight:600}
-.nav button.on{color:#fff;border-bottom:3px solid #38bdf8}
+.nav{display:flex;gap:4px;padding:6px 6px 10px;position:sticky;top:0;z-index:5;background:#0f172a}
+.nav button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:0;border-radius:10px;background:#1e293b;color:#94a3b8;font-size:12px;font-weight:600;line-height:1.15;cursor:pointer;transition:background .15s,color .15s}
+.nav button .ic{font-size:19px;line-height:1;filter:grayscale(1);opacity:.65}
+.nav button:active{background:#334155}
+.nav button.on{background:#38bdf8;color:#0f172a;font-weight:800;box-shadow:0 2px 8px rgba(56,189,248,.45)}
+.nav button.on .ic{filter:none;opacity:1}
+.nav button.on::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#38bdf8}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips label{margin:0;padding:7px 11px;border:1px solid #cbd5e1;border-radius:20px;font-size:14px;color:#0f172a;background:#fff;cursor:pointer;user-select:none}
 .chips input{display:none}.chips label.on{background:#2563eb;border-color:#2563eb;color:#fff}
@@ -213,10 +217,10 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
 <div id="appView" hidden>
   <div id="appHdr"><span>👤 <b id="gName"></b></span><button class="btn sm alt" id="btnOut">Keluar</button></div>
   <nav class="nav">
-    <button data-t="ujian" class="on">Ujian &amp; Kunci</button>
-    <button data-t="scan">Scan</button>
-    <button data-t="rekap">Rekap</button>
-    <button data-t="cetak">Cetak LJK</button>
+    <button data-t="ujian" class="on" aria-current="page"><span class="ic">📝</span><span>Ujian &amp; Kunci</span></button>
+    <button data-t="scan"><span class="ic">📷</span><span>Scan</span></button>
+    <button data-t="rekap"><span class="ic">📊</span><span>Rekap</span></button>
+    <button data-t="cetak"><span class="ic">🖨️</span><span>Cetak LJK</span></button>
   </nav>
   <main>
     <!-- Ujian & Kunci -->
@@ -413,7 +417,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
      ============================================================ */
   function go(t, skipLoad) {
     ['ujian', 'scan', 'rekap', 'cetak'].forEach(n => { $('v' + n[0].toUpperCase() + n.slice(1)).hidden = n !== t; });
-    document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    document.querySelectorAll('.nav button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (t !== 'scan') stopCam();
     if (t === 'scan') { loadCv(); fillSelects(); autoCam(); }
     if (t === 'rekap' || t === 'cetak') fillSelects();
