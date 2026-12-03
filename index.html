@@ -292,7 +292,9 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
       <div class="ctl">
         <button class="btn" id="btnCam">▶ Mulai Kamera</button>
         <button class="btn ok" id="btnScan" disabled hidden>Scan Sekarang</button>
-        <button class="btn alt ic" id="btnPhoto" title="Foto / pilih gambar (cadangan jika kamera diblokir)">🖼</button>
+      </div>
+      <div class="ctl" id="photoBar" hidden>
+        <button class="btn alt" id="btnPhoto">📷 Foto LJK (Kamera HP)</button>
         <input type="file" id="file" accept="image/*" capture="environment" hidden>
       </div>
       <details class="card cp"><summary>⚙ Pengaturan scan</summary>
@@ -845,19 +847,19 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
   }
   function startCam(auto) {
     if (stream || camStarting) return;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setStatus('Kamera tidak tersedia di browser ini (butuh HTTPS).', 'err'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camBlocked = true; $('photoBar').hidden = false; setStatus('Kamera tidak tersedia di browser ini (butuh HTTPS). Ketuk tombol "Foto LJK" di bawah.', 'err'); return; }
     camStarting = true; setStatus('Membuka kamera… izinkan akses kamera bila diminta.', 'warn');
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
       .then(st => {
         if ($('vScan').hidden) { st.getTracks().forEach(t => t.stop()); throw new Error('__batal'); } // pindah tab sebelum kamera siap
         stream = st; video.srcObject = st; return video.play();
       })
-      .then(() => { camStarting = false; camBlocked = false; $('camPh').hidden = true; updCtl(); setStatus('Arahkan kamera hingga 4 kotak sudut LJK terlihat jelas' + ($('rt').checked ? ' (scan otomatis).' : '.'), 'warn'); loop(); })
+      .then(() => { camStarting = false; camBlocked = false; $('photoBar').hidden = true; $('camPh').hidden = true; updCtl(); setStatus('Arahkan kamera hingga 4 kotak sudut LJK terlihat jelas' + ($('rt').checked ? ' (scan otomatis).' : '.'), 'warn'); loop(); })
       .catch(err => {
         camStarting = false; stream = null; updCtl();
         if (err && err.message === '__batal') return;
-        camBlocked = true;
-        setStatus('Kamera gagal dibuka: ' + errMsg(err) + '. Izinkan akses kamera, atau pakai tombol "Foto / Pilih Gambar".', 'err');
+        camBlocked = true; $('photoBar').hidden = false;
+        setStatus('Kamera gagal dibuka: ' + errMsg(err) + '. Izinkan akses kamera, atau ketuk tombol "Foto LJK" di bawah.', 'err');
       });
   }
   function stopCam() {
