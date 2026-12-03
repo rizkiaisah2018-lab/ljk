@@ -381,7 +381,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
   }
   /* ---- Status bar proses (memuat / menyimpan) ---- */
   const SAVE_ACTIONS = { gantiPin: 1, saveUjian: 1, simpan: 1, hapusUjian: 1 };
-  const LABELS = { gantiPin: 'Menyimpan PIN baru…', hapusUjian: 'Menghapus ujian dari server Nesabar…', init: 'Memuat daftar guru…', login: 'Masuk & memuat data dari server Nesabar…', ujianList: 'Memuat daftar ujian dari server Nesabar…', saveUjian: 'Menyimpan ujian ke server Nesabar…', siswaKelas: 'Memuat daftar siswa dari server Nesabar…', simpan: 'Menyimpan hasil scan ke server Nesabar…', rekap: 'Memuat rekap dari server Nesabar…', siswaCetak: 'Memuat data siswa dari server Nesabar…' };
+  const LABELS = { bacaFoto: 'Membaca LJK dari foto… mohon tunggu', gantiPin: 'Menyimpan PIN baru…', hapusUjian: 'Menghapus ujian dari server Nesabar…', init: 'Memuat daftar guru…', login: 'Masuk & memuat data dari server Nesabar…', ujianList: 'Memuat daftar ujian dari server Nesabar…', saveUjian: 'Menyimpan ujian ke server Nesabar…', siswaKelas: 'Memuat daftar siswa dari server Nesabar…', simpan: 'Menyimpan hasil scan ke server Nesabar…', rekap: 'Memuat rekap dari server Nesabar…', siswaCetak: 'Memuat data siswa dari server Nesabar…' };
   const busyQ = [];
   function busyRender() {
     const el = $('busy'), top = busyQ[busyQ.length - 1];
@@ -1140,14 +1140,26 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     const f = this.files && this.files[0]; this.value = ''; if (!f) return;
     if (!cur.ujian) { setStatus('Pilih ujian dan siswa terlebih dahulu.', 'warn'); return; }
     loadCv();
-    if (!cvReady) { setStatus('OpenCV.js belum siap, tunggu sebentar lalu coba lagi.', 'warn'); return; }
+    // Tampilkan proses di bilah atas (spinner) + kotak status kamera agar guru tahu aplikasi sedang bekerja
+    const bz = busyStart('bacaFoto'), btn = $('btnPhoto'); btn.disabled = true;
+    const done = () => { busyEnd(bz); btn.disabled = false; };
     const url = URL.createObjectURL(f), img = new Image();
+    const waitCv = () => new Promise((ok, no) => { const t0 = Date.now(); (function chk() { if (cvReady) ok(); else if (Date.now() - t0 > 40000) no(); else setTimeout(chk, 300); })(); });
+    setStatus('Memuat foto… mohon tunggu.', 'warn');
     img.onload = () => {
-      useImg = img; busy = true; const o = analyze(true); useImg = null; busy = false; URL.revokeObjectURL(url);
-      setStatus(o.ok ? 'Scan dari foto berhasil. Periksa preview lalu simpan.' : o.msg, o.ok ? 'ok' : o.cls);
-      if (o.ok && o.data) { holdSig = null; showResult(o.data); } else fbErr();
+      setStatus(cvReady ? 'Membaca LJK dari foto… mohon tunggu.' : 'Menunggu OpenCV.js siap… mohon tunggu.', 'warn');
+      waitCv().then(() => {
+        setStatus('Membaca LJK dari foto… mohon tunggu.', 'warn');
+        setTimeout(() => { // beri waktu browser menampilkan indikator sebelum proses berat dimulai
+          let o;
+          try { useImg = img; busy = true; o = analyze(true); } finally { useImg = null; busy = false; URL.revokeObjectURL(url); }
+          done();
+          setStatus(o.ok ? 'Scan dari foto berhasil. Periksa preview lalu simpan.' : o.msg, o.ok ? 'ok' : o.cls);
+          if (o.ok && o.data) { holdSig = null; showResult(o.data); } else fbErr();
+        }, 80);
+      }, () => { URL.revokeObjectURL(url); done(); setStatus('OpenCV.js belum siap. Periksa internet lalu buka ulang tab Scan.', 'err'); fbErr(); });
     };
-    img.onerror = () => { URL.revokeObjectURL(url); setStatus('Gambar tidak dapat dibaca.', 'err'); };
+    img.onerror = () => { URL.revokeObjectURL(url); done(); setStatus('Gambar tidak dapat dibaca.', 'err'); fbErr(); };
     img.src = url;
   };
 
