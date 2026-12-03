@@ -25,12 +25,32 @@ textarea{min-height:56px}
 .tk7{background:#dcfce7;color:#14532d}.tk8{background:#fef3c7;color:#78350f}.tk9{background:#f3e8ff;color:#581c87}.tkx{background:#e2e8f0;color:#0f172a}
 .mp{display:inline-block;margin:4px 0 2px;padding:3px 10px;border-radius:14px;background:#dbeafe;color:#1e3a8a;font-size:15px;font-weight:700}
 .hint{font-size:12px;color:#64748b;margin:6px 0}
-#busy{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 12px;background:#2563eb;color:#fff;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .2s}
-#busy.on{transform:translateY(0)}
-#busy.save{background:#16a34a}
-#busy .sp{width:16px;height:16px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;flex:none}
-#busy .pg{position:absolute;left:0;bottom:0;height:3px;width:100%;background:rgba(255,255,255,.35);overflow:hidden}
-#busy .pg i{display:block;height:100%;width:40%;background:#fff;animation:slide 1.1s ease-in-out infinite}
+#busy{--c:#2563eb;position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.5);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#busy.on{opacity:1;visibility:visible}
+#busy.soft{pointer-events:none;background:rgba(15,23,42,.18);-webkit-backdrop-filter:none;backdrop-filter:none}
+#busy.save{--c:#16a34a}
+#busy .bx{display:flex;flex-direction:column;align-items:center;gap:16px;min-width:220px;max-width:320px;padding:28px 30px 24px;border-radius:24px;background:#fff;box-shadow:0 24px 60px rgba(2,6,23,.4);text-align:center;transform:scale(.88);transition:transform .28s cubic-bezier(.2,.9,.3,1.35)}
+#busy.on .bx{transform:scale(1)}
+#busy .ld{position:relative;width:72px;height:72px;flex:none}
+#busy .sp{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,255,255,0) 0%,var(--c) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));animation:spin .85s linear infinite}
+#busy .sp::after{content:"";position:absolute;top:0;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--c)}
+#busy .ld::before{content:"";position:absolute;inset:22px;border-radius:50%;background:var(--c);opacity:.18;animation:pulse 1.3s ease-in-out infinite}
+#busy .ld::after{content:"";position:absolute;inset:29px;border-radius:50%;background:var(--c)}
+#busy .ck{position:absolute;inset:0;width:100%;height:100%;display:none}
+#busy .ck circle{fill:var(--c)}
+#busy .ck path{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40}
+#busy.done .sp,#busy.done .ld::before,#busy.done .ld::after{display:none}
+#busy.done .ck{display:block;animation:pop .35s cubic-bezier(.2,.9,.3,1.4)}
+#busy.done .ck path{animation:draw .4s .15s ease-out forwards}
+#busyTxt{font-size:15px;font-weight:600;color:#0f172a;line-height:1.35}
+#busy .dots{display:flex;gap:6px;height:8px}
+#busy.done .dots{display:none}
+#busy .dots i{width:7px;height:7px;border-radius:50%;background:var(--c);animation:bounce 1.1s ease-in-out infinite}
+#busy .dots i:nth-child(2){animation-delay:.15s}#busy .dots i:nth-child(3){animation-delay:.3s}
+@keyframes pulse{0%,100%{transform:scale(.7);opacity:.1}50%{transform:scale(1.25);opacity:.28}}
+@keyframes bounce{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-6px);opacity:1}}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes draw{to{stroke-dashoffset:0}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes slide{0%{margin-left:-40%}100%{margin-left:100%}}
 .kd{border:1px solid #cbd5e1;border-radius:10px;background:#fff;margin:6px 0}
@@ -169,7 +189,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
 
 @media print{
   html,body{background:#fff!important}
-  #loginView,#appHdr,.nav,.noprint,#toast,.view:not(#vCetak){display:none!important}
+  #loginView,#appHdr,.nav,.noprint,#toast,#busy,.view:not(#vCetak){display:none!important}
   #vCetak{display:block!important}
   main{max-width:none!important;padding:0!important;margin:0!important}
   #sheetsWrap{overflow:visible!important;height:auto!important}
@@ -234,7 +254,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     <button class="btn alt" id="ansCancel" style="width:100%">Batal (tanpa mengubah)</button>
   </div>
 </div>
-<div id="busy" role="status" aria-live="polite"><span class="sp"></span><span id="busyTxt">Memuat…</span><div class="pg"><i></i></div></div>
+<div id="busy" role="status" aria-live="polite"><div class="bx"><div class="ld"><span class="sp"></span><svg class="ck" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="26"/><path d="M15 27l8 8 15-17"/></svg></div><div id="busyTxt">Memuat…</div><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 
 <!-- ================= LOGIN ================= -->
 <section id="loginView">
@@ -396,14 +416,40 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
   /* ---- Status bar proses (memuat / menyimpan) ---- */
   const SAVE_ACTIONS = { gantiPin: 1, saveUjian: 1, simpan: 1, hapusUjian: 1 };
   const LABELS = { bacaFoto: 'Membaca LJK dari foto… mohon tunggu', gantiPin: 'Menyimpan PIN baru…', hapusUjian: 'Menghapus ujian dari server Nesabar…', init: 'Memuat daftar guru…', login: 'Masuk & memuat data dari server Nesabar…', ujianList: 'Memuat daftar ujian dari server Nesabar…', saveUjian: 'Menyimpan ujian ke server Nesabar…', siswaKelas: 'Memuat daftar siswa dari server Nesabar…', simpan: 'Menyimpan hasil scan ke server Nesabar…', rekap: 'Memuat rekap dari server Nesabar…', siswaCetak: 'Memuat data siswa dari server Nesabar…' };
+  const SOFT_ACTIONS = { cv: 1 };
+  const DONE_LABELS = { gantiPin: 'PIN berhasil disimpan', saveUjian: 'Ujian berhasil disimpan', simpan: 'Hasil scan tersimpan', hapusUjian: 'Ujian berhasil dihapus' };
+  LABELS.cv = 'Menyiapkan mesin pemindai (OpenCV)… mohon tunggu';
   const busyQ = [];
+  let busyShowT = null, busyHideT = null, busyDoneT = null, busyShownAt = 0;
   function busyRender() {
     const el = $('busy'), top = busyQ[busyQ.length - 1];
-    if (!top) { el.classList.remove('on'); return; }
+    if (!top) {
+      clearTimeout(busyShowT); busyShowT = null;
+      if (el.classList.contains('on') && !el.classList.contains('done')) {
+        clearTimeout(busyHideT);
+        busyHideT = setTimeout(() => { if (!busyQ.length) el.classList.remove('on'); }, Math.max(0, 350 - (Date.now() - busyShownAt)));
+      }
+      return;
+    }
     const sv = busyQ.some(x => x.save), pick = sv ? busyQ.filter(x => x.save).pop() : top;
-    $('busyTxt').textContent = pick.label; el.classList.toggle('save', sv); el.classList.add('on');
+    clearTimeout(busyHideT); clearTimeout(busyDoneT);
+    el.classList.remove('done');
+    $('busyTxt').textContent = pick.label;
+    el.classList.toggle('save', sv);
+    el.classList.toggle('soft', busyQ.every(x => x.soft));
+    if (!el.classList.contains('on') && !busyShowT) {
+      busyShowT = setTimeout(() => { busyShowT = null; if (busyQ.length) { el.classList.add('on'); busyShownAt = Date.now(); } }, 150);
+    }
   }
-  function busyStart(action) { const b = { label: LABELS[action] || 'Memuat data…', save: !!SAVE_ACTIONS[action] }; busyQ.push(b); busyRender(); return b; }
+  function busyDone(action) {
+    const el = $('busy');
+    if (busyQ.length) return;
+    clearTimeout(busyShowT); busyShowT = null; clearTimeout(busyHideT); clearTimeout(busyDoneT);
+    $('busyTxt').textContent = DONE_LABELS[action] || 'Berhasil';
+    el.classList.remove('soft'); el.classList.add('save', 'done', 'on'); busyShownAt = Date.now();
+    busyDoneT = setTimeout(() => { if (!busyQ.length) { el.classList.remove('on'); setTimeout(() => { if (!el.classList.contains('on')) el.classList.remove('done'); }, 250); } }, 1000);
+  }
+  function busyStart(action) { const b = { label: LABELS[action] || 'Memuat data…', save: !!SAVE_ACTIONS[action], soft: !!SOFT_ACTIONS[action] }; busyQ.push(b); busyRender(); return b; }
   function busyEnd(b) { const i = busyQ.indexOf(b); if (i >= 0) busyQ.splice(i, 1); busyRender(); }
   function call(action, data, ms) {
     ms = ms || 45000;
@@ -412,7 +458,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
       const t = setTimeout(() => no(new Error('Server tidak merespons dalam ' + Math.round(ms / 1000) + ' detik (mode: ' + (GAS() ? 'Apps Script' : 'URL eksternal') + '). Periksa: (1) web app di-deploy sebagai "Siapa saja", (2) sudah Deploy > Kelola deployment > Versi baru, (3) buka tab Executions di Apps Script untuk melihat galat.')), ms);
       rawCall(action, data).then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); });
     });
-    pr.then(() => busyEnd(bz), () => busyEnd(bz));
+    pr.then(() => { busyEnd(bz); if (SAVE_ACTIONS[action]) busyDone(action); }, () => busyEnd(bz));
     return pr;
   }
   window.addEventListener('error', e => { const m = document.getElementById('lMsg'); if (m && !document.getElementById('loginView').hidden) { m.textContent = 'Kesalahan skrip: ' + e.message; m.className = 'status err'; m.hidden = false; } });
@@ -837,21 +883,22 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
   /* ============================================================
      OPENCV.JS
      ============================================================ */
-  let cvReady = false, cvLoading = false;
+  let cvReady = false, cvLoading = false, cvBz = null;
   function onCvReady() {
+    if (cvBz) { busyEnd(cvBz); cvBz = null; }
     cvReady = true; $('cvBar').className = 'ok'; $('cvBar').textContent = 'OpenCV.js siap digunakan ✔';
     updCtl();
     setTimeout(() => { $('cvBar').hidden = true; }, 2500);
   }
   function loadCv() {
-    if (cvLoading) return; cvLoading = true;
+    if (cvLoading) return; cvLoading = true; cvBz = busyStart('cv');
     const s = document.createElement('script'); s.async = true; s.src = 'https://docs.opencv.org/4.8.0/opencv.js';
     s.onload = () => {
       if (window.cv && typeof window.cv.then === 'function') window.cv.then(m => { window.cv = m; onCvReady(); });
       else if (window.cv && window.cv.Mat) onCvReady();
       else window.cv.onRuntimeInitialized = onCvReady;
     };
-    s.onerror = () => { cvLoading = false; $('cvBar').className = 'err'; $('cvBar').textContent = 'Gagal memuat OpenCV.js. Periksa internet lalu buka ulang tab Scan.'; };
+    s.onerror = () => { cvLoading = false; if (cvBz) { busyEnd(cvBz); cvBz = null; } $('cvBar').className = 'err'; $('cvBar').textContent = 'Gagal memuat OpenCV.js. Periksa internet lalu buka ulang tab Scan.'; };
     document.head.appendChild(s);
   }
 
