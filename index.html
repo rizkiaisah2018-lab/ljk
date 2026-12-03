@@ -52,6 +52,9 @@ textarea{min-height:56px}
 .aopts button.kk{box-shadow:inset 0 0 0 3px #16a34a}
 .aopts button.blk{grid-column:1/-1;font-size:16px;padding:12px 0}
 .c small.tp{color:#2563eb;font-weight:600}
+#tkBox{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:16px}
+#tkBox .dlg{max-height:90vh;overflow:auto}#tkBox .dlg h3{margin:0 0 4px;color:#0f172a}
+#tkList{max-height:38vh;overflow:auto;margin:8px 0}.tkg{border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin:6px 0;background:#f8fafc}.tkg b{font-size:15px}
 #delBox{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:16px}
 .dlg{background:#fff;border-radius:14px;padding:18px;max-width:400px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .dlg h3{margin:0 0 6px;color:#b91c1c}.dlg .warn{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:10px;padding:10px;font-size:13px;margin:10px 0;line-height:1.45}
@@ -189,6 +192,15 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     <div class="row"><button class="btn alt" id="delNo">Batal</button><button class="btn danger" id="delYes">Ya, Hapus Permanen</button></div>
   </div>
 </div>
+<div id="tkBox" hidden role="dialog" aria-modal="true" aria-labelledby="tkTitle">
+  <div class="dlg">
+    <h3 id="tkTitle">🔒 Kelas sudah dibuat guru lain</h3>
+    <div class="sub" id="tkSub"></div>
+    <div id="tkList"></div>
+    <div class="hint">Hubungi guru di atas dan minta beliau membuka ujiannya (tab Ujian → Edit): <b>hapus centang kelas yang Anda perlukan</b> dan ganti nama ujian bila perlu, lalu Simpan. <b>Jangan mengubah kunci jawaban</b>, karena kunci berlaku untuk semua kelas pada ujian itu dan seluruh nilainya akan dihitung ulang. Bila kelas itu sudah ada hasil scan, sebaiknya beliau mengunduh CSV rekap dulu, sebab nilai kelas yang dilepas tidak tampil lagi di rekap. Setelah dilepas, tekan <b>Perbarui</b>.</div>
+    <div class="row"><button class="btn alt" id="tkRefresh">Perbarui</button><button class="btn" id="tkClose">Tutup</button></div>
+  </div>
+</div>
 <div id="pinBox" hidden role="dialog" aria-modal="true" aria-labelledby="pinTitle">
   <div class="dlg">
     <h3 id="pinTitle">🔑 Ganti PIN</h3>
@@ -261,6 +273,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
         <label>Kelas <span class="grp"><button type="button" data-g="7">Semua 7</button><button type="button" data-g="8">Semua 8</button><button type="button" data-g="9">Semua 9</button><button type="button" data-g="x">Kosongkan</button></span></label>
         <div id="tkInfo" class="hint tkinfo"></div>
         <details class="kd kdo" id="kdDrop"><summary><span>Pilih kelas (7A – 9I)</span><span class="kc" id="kdSum"></span></summary><div id="fKelas" style="padding:0 8px 8px"></div></details>
+        <button type="button" class="btn alt sm" id="btnTaken" hidden style="width:100%;margin-top:6px">🔒 Lihat guru pemilik kelas terkunci</button>
         <div class="hint" id="fHint">Pilih mata pelajaran dulu, lalu buka dropdown kelas dan centang kelasnya (boleh lebih dari satu). Kelas bertanda 🔒 sudah dibuat guru lain untuk mapel yang sama.</div>
         <div class="row">
           <div><label>Jumlah soal (1-50)</label><input type="number" id="fJumlah" min="1" max="50" value="50"></div>
@@ -593,6 +606,7 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
     $('kdSum').textContent = all.length ? (all.length <= 6 ? all.join(', ') : all.length + ' kelas dipilih') : 'belum dipilih';
   }
   let taken = {};   // kelas -> nama guru lain yang sudah memakai kombinasi mapel + kelas itu
+  let takenInfo = {};   // kelas -> { guru, ujian: [nama ujian] } (untuk popup daftar guru)
   function chipsRender(sel) {
     const wasOpen = new Set(Array.from(document.querySelectorAll('#fKelas details[open]')).map(d => d.dataset.g));
     const avail = S.info.kelas, has = new Set(avail), mapelOk = !!$('fMapel').value;
@@ -624,20 +638,43 @@ table.rk th{background:#f8fafc;position:sticky;top:0}
   }
   // muat kelas yang sudah dipakai guru lain untuk mapel terpilih, lalu segarkan pilihan kelas
   async function loadTaken() {
-    const m = $('fMapel').value; taken = {};
+    const m = $('fMapel').value; taken = {}; takenInfo = {}; $('btnTaken').hidden = true;
     if (m) {
       try {
         const r = await authCall('terpakai', { mapel: m });
         if ($('fMapel').value !== m) return; // mapel sudah diganti lagi
-        r.forEach(x => { taken[x.kelas] = x.guru; });
+        r.forEach(x => { taken[x.kelas] = x.guru; takenInfo[x.kelas] = x; });
       } catch (e) { toast(errMsg(e), 'err'); }
     }
+    $('btnTaken').hidden = !Object.keys(takenInfo).length;
     const sel = Array.from(document.querySelectorAll('#fKelas input:checked')).map(i => i.value);
     const keep = sel.filter(k => !taken[k]);
     chipsRender(keep);
     if (keep.length < sel.length) toast('Kelas ' + sel.filter(k => taken[k]).join(', ') + ' dilepas: sudah dibuat guru lain untuk mapel ini.', 'err');
   }
   $('fMapel').onchange = loadTaken;
+  /* ---- Popup: daftar guru yang sudah membuat ujian untuk mapel terpilih di kelas terkunci ---- */
+  function renderTaken() {
+    const byG = {};
+    Object.keys(takenInfo).forEach(k => {
+      const x = takenInfo[k], g = byG[x.guru] || (byG[x.guru] = { kelas: [], ujian: [] });
+      g.kelas.push(k); (x.ujian || []).forEach(n => { if (g.ujian.indexOf(n) < 0) g.ujian.push(n); });
+    });
+    const nat = (a, b) => String(a).localeCompare(String(b), 'id', { numeric: true });
+    $('tkSub').textContent = 'Mata pelajaran: ' + $('fMapel').value;
+    $('tkList').innerHTML = Object.keys(byG).sort(nat).map(g => `<div class="tkg"><b>${esc(g)}</b><div>Kelas ${esc(byG[g].kelas.sort(nat).join(', '))}</div>${byG[g].ujian.length ? '<div class="sub">Ujian: ' + esc(byG[g].ujian.join('; ')) + '</div>' : ''}</div>`).join('');
+  }
+  function closeTaken() { $('tkBox').hidden = true; }
+  $('btnTaken').onclick = () => { if (!Object.keys(takenInfo).length) return; renderTaken(); $('tkBox').hidden = false; $('tkClose').focus(); };
+  $('tkClose').onclick = closeTaken;
+  $('tkBox').onclick = e => { if (e.target === $('tkBox')) closeTaken(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tkBox').hidden) closeTaken(); });
+  $('tkRefresh').onclick = async () => {
+    $('tkRefresh').disabled = true;
+    await loadTaken();
+    $('tkRefresh').disabled = false;
+    if (!Object.keys(takenInfo).length) { closeTaken(); toast('Tidak ada lagi kelas yang terkunci untuk mapel ini.', 'ok'); } else renderTaken();
+  };
   $('fKelas').onchange = e => { e.target.parentNode.classList.toggle('on', e.target.checked); kelasSum(); lockTk(); };
   const grp = () => document.querySelector('.grp');
   grp().onclick = e => {
